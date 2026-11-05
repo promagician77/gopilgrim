@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Reel Pipeline Console</title>
+<style>:root{color-scheme:light dark}*,*::before,*::after{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}img,svg,video{max-width:100%;height:auto}button,input,select,textarea{font:inherit;color:inherit}table{border-collapse:collapse}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --bg: #f6f5f3;
+    --panel: #ffffff;
+    --panel-2: #fbfaf8;
+    --fg: #16150f;
+    --fg-2: #56534a;
+    --fg-3: #87837a;
+    --rule: #ddd9d1;
+    --rule-2: #ebe8e2;
+    --accent: #1f5fd0;
+    --ok-bg: #e9f5ec;      --ok-fg: #14662f;   --ok-rule: #9fcfb0;
+    --hold-bg: #fdeceb;    --hold-fg: #9a2318; --hold-rule: #e8aaa3;
+    --risk-bg: #fdf3e0;    --risk-fg: #8a5300; --risk-rule: #e3bf80;
+    --inc-bg: #eceef3;     --inc-fg: #44506b;  --inc-rule: #b6bdcc;
+    --shadow: 0 1px 2px rgba(20,18,12,.05), 0 6px 18px -10px rgba(20,18,12,.18);
+    --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #14130f;
+      --panel: #1c1b16;
+      --panel-2: #222019;
+      --fg: #f2f0ea;
+      --fg-2: #b4afa3;
+      --fg-3: #837e73;
+      --rule: #343129;
+      --rule-2: #2a2721;
+      --accent: #7aa6f0;
+      --ok-bg: #16281c;    --ok-fg: #7fd3a0;   --ok-rule: #2f5c3e;
+      --hold-bg: #2d1715;  --hold-fg: #f0a098; --hold-rule: #5e2e28;
+      --risk-bg: #2b2111;  --risk-fg: #e8bd74; --risk-rule: #5c4621;
+      --inc-bg: #1d2029;   --inc-fg: #a9b3c8;  --inc-rule: #3a4052;
+      --shadow: 0 1px 2px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.7);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #14130f;
+    --panel: #1c1b16;
+    --panel-2: #222019;
+    --fg: #f2f0ea;
+    --fg-2: #b4afa3;
+    --fg-3: #837e73;
+    --rule: #343129;
+    --rule-2: #2a2721;
+    --accent: #7aa6f0;
+    --ok-bg: #16281c;    --ok-fg: #7fd3a0;   --ok-rule: #2f5c3e;
+    --hold-bg: #2d1715;  --hold-fg: #f0a098; --hold-rule: #5e2e28;
+    --risk-bg: #2b2111;  --risk-fg: #e8bd74; --risk-rule: #5c4621;
+    --inc-bg: #1d2029;   --inc-fg: #a9b3c8;  --inc-rule: #3a4052;
+    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 8px 24px -12px rgba(0,0,0,.7);
+  }
+
+  [hidden] { display: none !important; }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+  }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 18px 56px;
+  }
+
+  .bar {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px;
+    padding-bottom: 12px; border-bottom: 1px solid var(--rule);
+  }
+  .bar h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  .bar .meta { font-family: var(--mono); font-size: 11.5px; color: var(--fg-3); }
+
+  .note {
+    margin: 12px 0 0; padding: 9px 11px; border-radius: 7px;
+    background: var(--panel-2); border: 1px solid var(--rule-2);
+    font-size: 12.5px; color: var(--fg-2);
+  }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 16px 0 0; }
+  .tabs button {
+    font: 500 13px/1 var(--sans); color: var(--fg-2);
+    background: transparent; border: 1px solid transparent;
+    padding: 8px 11px; border-radius: 7px; cursor: pointer;
+  }
+  .tabs button:hover { color: var(--fg); background: var(--panel-2); }
+  .tabs button[aria-selected="true"] {
+    color: var(--fg); background: var(--panel);
+    border-color: var(--rule); box-shadow: var(--shadow);
+  }
+
+  .panel {
+    margin-top: 14px; background: var(--panel);
+    border: 1px solid var(--rule); border-radius: 10px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .phead {
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px; border-bottom: 1px solid var(--rule-2);
+    background: var(--panel-2);
+  }
+  .phead .t { font-family: var(--mono); font-size: 11.5px; color: var(--fg-3); }
+  .pbody { padding: 14px; }
+  .pbody > p { margin: 0 0 11px; font-size: 13.5px; color: var(--fg-2); max-width: 68ch; }
+  .pbody > p:last-child { margin-bottom: 0; }
+
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
+  .seg button {
+    font: 500 12px/1 var(--mono); color: var(--fg-2);
+    background: var(--panel); border: 0; padding: 7px 10px; cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--rule); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+  .counts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 13px; }
+  .pill {
+    font-family: var(--mono); font-size: 11.5px; font-weight: 500;
+    padding: 5px 9px; border-radius: 6px; border: 1px solid var(--rule);
+    background: var(--panel-2); color: var(--fg-2);
+  }
+  .pill b { font-weight: 700; color: var(--fg); }
+  .pill.ok   { background: var(--ok-bg);   color: var(--ok-fg);   border-color: var(--ok-rule); }
+  .pill.hold { background: var(--hold-bg); color: var(--hold-fg); border-color: var(--hold-rule); }
+  .pill.risk { background: var(--risk-bg); color: var(--risk-fg); border-color: var(--risk-rule); }
+  .pill.ok b, .pill.hold b, .pill.risk b { color: inherit; }
+
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .scroll table { min-width: 660px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule-2); vertical-align: top; }
+  th {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
+    color: var(--fg-3); font-weight: 600; white-space: nowrap;
+  }
+  td.m, th.m { font-family: var(--mono); font-size: 12px; }
+  tr:last-child td { border-bottom: 0; }
+
+  .v { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 5px; white-space: nowrap; display: inline-block; }
+  .v-ADMIT { background: var(--ok-bg);   color: var(--ok-fg);   border: 1px solid var(--ok-rule); }
+  .v-HELD  { background: var(--hold-bg); color: var(--hold-fg); border: 1px solid var(--hold-rule); }
+  .v-RISK  { background: var(--risk-bg); color: var(--risk-fg); border: 1px solid var(--risk-rule); }
+  .v-INC   { background: var(--inc-bg);  color: var(--inc-fg);  border: 1px solid var(--inc-rule); }
+  tr.changed td { background: color-mix(in srgb, var(--risk-bg) 55%, transparent); }
+
+  .why { font-size: 12px; color: var(--fg-2); }
+  .why code { font-family: var(--mono); font-size: 11.5px; color: var(--fg-3); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--rule); border-radius: 8px; padding: 11px 12px; background: var(--panel-2); min-width: 0; }
+  .card h3 { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; }
+  .card p { margin: 0; font-size: 12.5px; color: var(--fg-2); }
+
+  pre {
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.55;
+    background: var(--panel-2); border: 1px solid var(--rule-2);
+    border-radius: 7px; padding: 11px 12px; overflow-x: auto; margin: 0 0 11px;
+    color: var(--fg-2); -webkit-overflow-scrolling: touch;
+  }
+  pre b { color: var(--fg); font-weight: 600; }
+  pre .bad { color: var(--hold-fg); }
+  pre .good { color: var(--ok-fg); }
+
+  .track { display: grid; gap: 5px; margin: 0 0 12px; }
+  .trow { display: grid; grid-template-columns: 74px 1fr; gap: 9px; align-items: center; }
+  .tlab { font-family: var(--mono); font-size: 10.5px; color: var(--fg-3); text-align: right; }
+  .tbar { position: relative; height: 26px; background: var(--panel-2); border: 1px solid var(--rule-2); border-radius: 5px; overflow: hidden; }
+  .seg2 {
+    position: absolute; top: 0; bottom: 0;
+    font-family: var(--mono); font-size: 10px; line-height: 26px;
+    text-align: center; color: #fff; overflow: hidden; white-space: nowrap;
+    border-right: 1px solid rgba(255,255,255,.3);
+  }
+  .ticks { display: grid; grid-template-columns: 74px 1fr; gap: 9px; }
+  .ticks div:last-child { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--fg-3); }
+
+  .foot { margin-top: 18px; font-size: 12px; color: var(--fg-3); max-width: 76ch; }
+  .foot code { font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <h1>GoPilgrim reel pipeline</h1>
+    <span class="meta">trip TR-2291 &middot; day 2 &middot; Denver CO &middot; 8 uploads &middot; roster 6</span>
+  </div>
+
+  <div class="note">
+    Worked example on invented data shaped like the brief. No GoPilgrim records were used.
+    Counts on the Consent Gate tab are produced by <code style="font-family:var(--mono)">assets/05_consent_gate.js</code>
+    and cross-checked against this page.
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true"  onclick="showTab('gate')">Consent Gate</button>
+    <button role="tab" aria-selected="false" onclick="showTab('queue')">Render Queue</button>
+    <button role="tab" aria-selected="false" onclick="showTab('engine')">Engine Choice</button>
+    <button role="tab" aria-selected="false" onclick="showTab('edl')">Reel Spec</button>
+    <button role="tab" aria-selected="false" onclick="showTab('hours')">Hours</button>
+  </div>
+
+  <!-- ============================ CONSENT GATE ============================ -->
+  <section class="panel" id="tab-gate">
+    <div class="phead">
+      <div class="seg">
+        <button id="b-deny"  aria-pressed="true"  onclick="setPolicy('deny')">policy = deny</button>
+        <button id="b-allow" aria-pressed="false" onclick="setPolicy('allow')">policy = allow</button>
+      </div>
+      <span class="t" id="policy-note">default-deny: hold unless the frame is accounted for</span>
+    </div>
+    <div class="pbody">
+      <div class="counts" id="counts"></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="m">asset</th>
+              <th class="m">time</th>
+              <th class="m">tagged</th>
+              <th class="m">faces</th>
+              <th class="m">reviewed</th>
+              <th>verdict</th>
+              <th>why</th>
+            </tr>
+          </thead>
+          <tbody id="gate-rows"></tbody>
+        </table>
+      </div>
+      <p style="margin-top:12px" id="gate-expl"></p>
+    </div>
+  </section>
+
+  <!-- ============================= RENDER QUEUE =========================== -->
+  <section class="panel" id="tab-queue" hidden>
+    <div class="phead">
+      <span class="t">render_jobs &middot; worker pool 2 &middot; polled 14:07:22Z</span>
+      <span class="t">1 failed, 1 retrying</span>
+    </div>
+    <div class="pbody">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th class="m">job</th><th class="m">trip/day</th><th class="m">assets</th><th class="m">state</th><th class="m">elapsed</th><th class="m">attempt</th><th>detail</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="m">rj_8f21a0</td><td class="m">TR-2291/2</td><td class="m">6</td><td><span class="v v-ADMIT">DONE</span></td><td class="m">3m 48s</td><td class="m">1 of 3</td><td class="why">1080x1920, 44.6s, 11.2 MB</td></tr>
+            <tr><td class="m">rj_8f21b4</td><td class="m">TR-2104/5</td><td class="m">9</td><td><span class="v v-INC">RENDERING</span></td><td class="m">2m 11s</td><td class="m">1 of 3</td><td class="why">frame 612 of 1340</td></tr>
+            <tr class="changed"><td class="m">rj_8f2203</td><td class="m">TR-2190/1</td><td class="m">14</td><td><span class="v v-HELD">FAILED</span></td><td class="m">9m 02s</td><td class="m">2 of 3</td><td class="why">source <code>VID_0233.mp4</code> has no audio stream, filter graph expected one. Retry at 14:09:40Z with <code>anullsrc</code> injected.</td></tr>
+            <tr><td class="m">rj_8f2217</td><td class="m">TR-2291/3</td><td class="m">5</td><td class="m"><span class="v v-INC">QUEUED</span></td><td class="m">waiting</td><td class="m">0 of 3</td><td class="why">blocked, worker pool full</td></tr>
+            <tr><td class="m">rj_8f2240</td><td class="m">TR-2033/8</td><td class="m">0</td><td><span class="v v-INC">SKIPPED</span></td><td class="m">0s</td><td class="m">1 of 3</td><td class="why">consent gate admitted 0 assets, nothing to render</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p style="margin-top:14px">Milestone 2 asks for a server function that renders the MP4. The row above that ran for nine minutes is why that cannot be where the render lives.</p>
+
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Where the request runs</th><th class="m">limit</th><th>source</th></tr></thead>
+          <tbody>
+            <tr><td>Vercel function, Hobby</td><td class="m">300s max</td><td class="why">Vercel docs, functions limitations</td></tr>
+            <tr><td>Vercel function, Pro</td><td class="m">300s default, 800s configurable</td><td class="why">same page; an 1800s extended maximum is in beta</td></tr>
+            <tr><td>Supabase Edge Function</td><td class="m">400s wall clock, 256MB</td><td class="why">Supabase troubleshooting docs</td></tr>
+            <tr><td>Supabase Edge Function CPU</td><td class="m">not quoted</td><td class="why">Supabase's own pages give different figures for this, so I am not quoting one. It is far below the wall clock either way.</td></tr>
+            <tr><td>Supabase Edge filesystem</td><td class="m">unavailable</td><td class="why">Deno and Node filesystem APIs are not available, and FFmpeg needs to write temp files</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p style="margin-top:14px">So the server function does three things and returns in under a second: write a <code style="font-family:var(--mono)">render_jobs</code> row, hand the job to the renderer, and stop. A signed webhook writes the finished MP4 back, and a poll is the fallback for when the webhook is lost. Retries are capped at three because a job that fails twice for the same reason will fail a third time, and a reel nobody can render should surface to a leader rather than loop.</p>
+    </div>
+  </section>
+
+  <!-- ============================= ENGINE CHOICE ========================== -->
+  <section class="panel" id="tab-engine" hidden>
+    <div class="phead">
+      <span class="t">screening question 1</span>
+      <span class="t">licence text read 2026-11-05</span>
+    </div>
+    <div class="pbody">
+      <p>The technical answers are close enough that the licence decides it, and the licence turns on what kind of company GoPilgrim is.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Option</th><th>Composition</th><th>Licence or cost shape</th><th>Where it falls down here</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="m">Remotion</td>
+              <td class="why">React. Ken Burns and caption timing are ordinary component state.</td>
+              <td class="why">Its LICENSE.md grants a free licence to an individual, a non-profit, or a for-profit with up to 3 employees. A company licence is required otherwise.</td>
+              <td class="why">You self-host the render, so you still own the worker. Licence text also notes the terms change in Remotion 5.0.</td>
+            </tr>
+            <tr>
+              <td class="m">Shotstack</td>
+              <td class="why">JSON edit spec, rendered on their infrastructure.</td>
+              <td class="why">Usage priced, no entity test.</td>
+              <td class="why">The JSON spec is the ceiling. Anything it cannot express is not expressible.</td>
+            </tr>
+            <tr>
+              <td class="m">Lambda or Cloudflare with FFmpeg</td>
+              <td class="why">Raw filter graph. Nothing is out of reach.</td>
+              <td class="why">Compute only.</td>
+              <td class="why">You maintain an FFmpeg build, a layer, and the cold starts. Most expensive option in engineering time.</td>
+            </tr>
+            <tr>
+              <td class="m">Cloudinary</td>
+              <td class="why">URL parameter transforms.</td>
+              <td class="why">Usage priced.</td>
+              <td class="why">Ruled out. A ducked music bed under timed captions over Ken Burns is a filter graph, not a URL transform.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:14px">The recommendation is Remotion while GoPilgrim sits inside the free licence, behind a thin render interface so the engine can be swapped without touching the gate, the queue or the review screen. That interface is about forty lines and it is the cheapest insurance in the project, because the thing most likely to change here is the renderer.</p>
+    </div>
+  </section>
+
+  <!-- ================================ EDL ================================= -->
+  <section class="panel" id="tab-edl" hidden>
+    <div class="phead">
+      <span class="t">edl for rj_8f21a0 &middot; 1080x1920 &middot; 44.6s &middot; 30fps</span>
+      <span class="t">6 clips from 8 uploads</span>
+    </div>
+    <div class="pbody">
+      <div class="track" id="edl-track"></div>
+      <div class="ticks"><div></div><div><span>0s</span><span>11s</span><span>22s</span><span>33s</span><span>44.6s</span></div></div>
+
+      <p style="margin-top:14px">Six media clips out of eight uploads. Two were admitted outright by the gate, and four were cleared by a leader answering one question each with the photo in front of them. The two still missing are Student C, whose release is not on file, and Student D, whose family refused. No leader action overrides those two, which is the point of putting the check in the pipeline rather than in the review screen.</p>
+
+      <pre><b>edl.json</b>  (produced by assets/08_edl_builder.js)
+{
+  "canvas":   { "w": 1080, "h": 1920, "fps": 30 },
+  "duration": 44.6,
+  "clips": [
+    { "src": "intro",          "in": 0.0,  "dur": 2.4,
+      "cards": ["First Baptist Denver", "Mission Trip 2026 / Day 2"] },
+    { "src": "IMG_4471.HEIC",  "in": 2.4,  "dur": 4.6,
+      "kenburns": { "from": 1.00, "to": 1.12, "ox": 0.50, "oy": 0.42 } },
+    { "src": "IMG_4530.HEIC",  "in": 7.0,  "dur": 4.6,
+      "kenburns": { "from": 1.14, "to": 1.00, "ox": 0.38, "oy": 0.55 } },
+    <b>{ "src": "VID_0233.mp4",   "in": 11.6, "dur": 6.6,
+      "trim": { "start": 1.8, "end": 8.4 }, "audio": "duck" },</b>
+    { "src": "IMG_4502.HEIC",  "in": 18.2, "dur": 4.6,
+      "kenburns": { "from": 1.00, "to": 1.10, "ox": 0.62, "oy": 0.48 } },
+    { "src": "IMG_4570.HEIC",  "in": 22.8, "dur": 4.6,
+      "kenburns": { "from": 1.11, "to": 1.00, "ox": 0.45, "oy": 0.35 } },
+    { "src": "VID_0241.mp4",   "in": 27.4, "dur": 7.4,
+      "trim": { "start": 0.4, "end": 7.8 }, "audio": "duck" },
+    { "src": "stats",          "in": 34.8, "dur": 6.6,
+      "stats": { "miles": 18, "checkpoints": 4, "weather": "17C clear" } },
+    { "src": "outro",          "in": 41.4, "dur": 3.2 }
+  ],
+  "audio": { "bed": "acoustic_uplift_02.m4a", "gain": -14,
+             "duck": { "to": -26, "attack": 0.25, "release": 0.6 } },
+  "captions": [
+    { "at": 2.4,  "text": "Day 2: serving at the community garden" },
+    { "at": 34.8, "text": "Four checkpoints, eighteen miles" }
+  ]
+}</pre>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>Why 44.6 and not 45</h3>
+          <p>Durations are computed from the clips that exist, then the music bed is trimmed to match. Forcing a round number means either a cut landing mid-motion or a still held a beat too long, and both read as a template.</p>
+        </div>
+        <div class="card">
+          <h3>Ken Burns direction alternates</h3>
+          <p>Consecutive stills push and pull in opposite directions. Six photos drifting the same way is the single clearest tell that a reel was generated.</p>
+        </div>
+        <div class="card">
+          <h3>Video keeps its own audio</h3>
+          <p>The bed ducks to -26 under a clip with speech and recovers after. A leader's voice under a music bed at full gain is the most common complaint about auto-generated reels.</p>
+        </div>
+        <div class="card">
+          <h3>Captions are a phase 2 input, not a phase 2 feature</h3>
+          <p>The caption array exists from day one and is written by a leader. Adding a vision model later fills the same field, so nothing is rebuilt.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================== HOURS ================================ -->
+  <section class="panel" id="tab-hours" hidden>
+    <div class="phead">
+      <span class="t">98 hours across your four milestones</span>
+      <span class="t">three weeks working time</span>
+    </div>
+    <div class="pbody">
+      <div class="scroll">
+        <table>
+          <thead><tr><th class="m">M</th><th>Scope</th><th class="m">h</th><th class="m">week</th><th>What is finished</th></tr></thead>
+          <tbody>
+            <tr><td class="m">1</td><td class="why">Schema, RLS, storage, upload queue, compression, consent gate</td><td class="m">26</td><td class="m">1</td><td class="why">Leaders upload on mobile, the gate runs, held assets are visible with reasons</td></tr>
+            <tr><td class="m">2</td><td class="why">Render handoff, worker, webhook, retries, EDL builder</td><td class="m">30</td><td class="m">1 to 2</td><td class="why">A real 9:16 MP4 out of real uploads, failures surfaced rather than swallowed</td></tr>
+            <tr><td class="m">3</td><td class="why">Leader review, reorder, exclude, caption edit, approve</td><td class="m">24</td><td class="m">2 to 3</td><td class="why">A draft a leader can change and publish in one tap</td></tr>
+            <tr><td class="m">4</td><td class="why">Parent player, tokenised delivery, notification</td><td class="m">18</td><td class="m">3</td><td class="why">End to end, leader upload through to a parent pressing play</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:14px">26 + 30 + 24 + 18 = 98. Three weeks is working time, not elapsed time; your review sits on top of it and it is the one variable I do not control. The order is chosen so waiting on you never blocks me, because while a review screen is with you I am on the renderer, which needs no decisions.</p>
+
+      <div class="grid2">
+        <div class="card">
+          <h3>One thing to decide in milestone 4</h3>
+          <p>A tokenised link parents can forward is a bearer credential. Anyone holding the URL sees children's faces, and a forwarded link cannot be un-forwarded. Short expiry plus a per-family token that can be revoked costs about two of those eighteen hours and is the difference between a shared link and a published one.</p>
+        </div>
+        <div class="card">
+          <h3>What is not in the 98</h3>
+          <p>Face detection accuracy work, AI captioning, and a music licence. The first two are phase 2 by your own brief. The third is yours to buy, and the field in the EDL is already there for whatever you license.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">
+    Hours only, no fees, so a change of scope or price never means republishing this page.
+    Run the gate yourself with <code>node assets/05_consent_gate.js --self-test</code>.
+  </p>
+</div>
+
+<script>
+  var TABS = ['gate', 'queue', 'engine', 'edl', 'hours'];
+
+  function showTab(name) {
+    TABS.forEach(function (t) {
+      document.getElementById('tab-' + t).hidden = (t !== name);
+    });
+    var btns = document.querySelectorAll('.tabs button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-selected', String(TABS[i] === name));
+    }
+  }
+
+  /* ---- roster and assets, identical to assets/05_consent_gate.js ---- */
+  var ROSTER = {
+    stu_01: { name: 'Student A', release: 'signed'  },
+    stu_02: { name: 'Student B', release: 'signed'  },
+    stu_03: { name: 'Student C', release: 'missing' },
+    stu_04: { name: 'Student D', release: 'refused' },
+    stu_05: { name: 'Student E', release: 'expired' },
+    stu_06: { name: 'Student F', release: 'signed'  }
+  };
+
+  var ASSETS = [
+    { id: 'a01', file: 'IMG_4471.HEIC', t: '09:12', tagged: ['stu_01','stu_02'], faces: 2,    reviewed: true,  leaderOnly: false },
+    { id: 'a02', file: 'IMG_4488.HEIC', t: '10:03', tagged: ['stu_03'],          faces: 1,    reviewed: true,  leaderOnly: false },
+    { id: 'a03', file: 'IMG_4502.HEIC', t: '11:47', tagged: ['stu_01'],          faces: 4,    reviewed: false, leaderOnly: false },
+    { id: 'a04', file: 'VID_0233.mp4',  t: '12:20', tagged: [],                  faces: 3,    reviewed: false, leaderOnly: false },
+    { id: 'a05', file: 'IMG_4530.HEIC', t: '13:05', tagged: [],                  faces: 0,    reviewed: false, leaderOnly: true  },
+    { id: 'a06', file: 'IMG_4541.HEIC', t: '14:30', tagged: ['stu_06'],          faces: null, reviewed: false, leaderOnly: false },
+    { id: 'a07', file: 'IMG_4559.HEIC', t: '15:52', tagged: ['stu_02','stu_04'], faces: 2,    reviewed: true,  leaderOnly: false },
+    { id: 'a08', file: 'IMG_4570.HEIC', t: '16:40', tagged: ['stu_01','stu_02'], faces: 2,    reviewed: false, leaderOnly: false }
+  ];
+
+  /* Same decision order as decideAsset() in the asset file. */
+  function decide(a, policy) {
+    var blocking = a.tagged
+      .map(function (id) { return ROSTER[id]; })
+      .filter(function (s) { return s.release !== 'signed'; });
+
+    if (blocking.length) {
+      return { v: 'HELD', why: blocking.map(function (s) {
+        return s.name + ': photo release ' + s.release;
+      }).join('; ') };
+    }
+    if (a.leaderOnly) return { v: 'ADMIT', why: 'marked as no students present' };
+    if (a.reviewed)   return { v: 'ADMIT', why: 'faces reviewed and confirmed complete' };
+
+    var why;
+    if (a.faces === null) {
+      why = 'no face count, so completeness of the tag list is unknown';
+    } else if (a.faces - a.tagged.length > 0) {
+      why = (a.faces - a.tagged.length) + ' face(s) visible beyond the ' + a.tagged.length + ' tagged';
+    } else {
+      why = 'face count matches tags, but nobody confirmed the list is complete';
+    }
+    return { v: policy === 'deny' ? 'HELD' : 'AT_RISK', why: why };
+  }
+
+  var policy = 'deny';
+
+  function setPolicy(p) {
+    policy = p;
+    document.getElementById('b-deny').setAttribute('aria-pressed', String(p === 'deny'));
+    document.getElementById('b-allow').setAttribute('aria-pressed', String(p === 'allow'));
+    document.getElementById('policy-note').textContent = (p === 'deny')
+      ? 'default-deny: hold unless the frame is accounted for'
+      : 'default-allow: the behaviour the brief describes';
+    render();
+  }
+
+  function cls(v) {
+    return v === 'ADMIT' ? 'v-ADMIT' : v === 'HELD' ? 'v-HELD' : v === 'AT_RISK' ? 'v-RISK' : 'v-INC';
+  }
+
+  function render() {
+    var counts = { ADMIT: 0, HELD: 0, AT_RISK: 0 };
+    var rows = '';
+
+    ASSETS.forEach(function (a) {
+      var d = decide(a, policy);
+      var other = decide(a, policy === 'deny' ? 'allow' : 'deny');
+      counts[d.v] += 1;
+      rows += '<tr class="' + (d.v !== other.v ? 'changed' : '') + '">'
+        + '<td class="m">' + a.file + '</td>'
+        + '<td class="m">' + a.t + '</td>'
+        + '<td class="m">' + (a.tagged.length ? a.tagged.length : '0') + '</td>'
+        + '<td class="m">' + (a.faces === null ? 'n/a' : a.faces) + '</td>'
+        + '<td class="m">' + (a.reviewed ? 'yes' : 'no') + '</td>'
+        + '<td><span class="v ' + cls(d.v) + '">' + d.v + '</span></td>'
+        + '<td class="why">' + d.why + '</td>'
+        + '</tr>';
+    });
+
+    document.getElementById('gate-rows').innerHTML = rows;
+    document.getElementById('counts').innerHTML =
+        '<span class="pill ok">ADMIT <b>' + counts.ADMIT + '</b></span>'
+      + '<span class="pill hold">HELD <b>' + counts.HELD + '</b></span>'
+      + '<span class="pill risk">AT RISK <b>' + counts.AT_RISK + '</b></span>'
+      + '<span class="pill">uploads <b>8</b></span>'
+      + '<span class="pill">roster <b>6</b></span>';
+
+    document.getElementById('gate-expl').textContent = (policy === 'deny')
+      ? 'Six held, two admitted. Every held asset goes back to a leader as one question with a photo attached, and most are cleared in a tap. The cost of this policy is taps. The cost of the other one is a face.'
+      : 'Two held, four at risk. The two held are the ones a tag-based rule catches, because a flagged student was tagged in them. The four in amber carry faces nobody accounted for, and the system has no way to know that, so it reports a clean run.';
+  }
+
+  render();
+
+  /* ---- EDL timeline, same numbers as the edl.json above ---- */
+  var TOTAL = 44.6;
+  var EDL = [
+    { lab: 'intro',  c: '#6b7280', items: [[0.0, 2.4, 'cards']] },
+    { lab: 'stills', c: '#1f5fd0', items: [[2.4, 4.6, '4471'], [7.0, 4.6, '4530'], [18.2, 4.6, '4502'], [22.8, 4.6, '4570']] },
+    { lab: 'video',  c: '#0f766e', items: [[11.6, 6.6, 'VID_0233 trim 1.8 to 8.4'], [27.4, 7.4, 'VID_0241']] },
+    { lab: 'cards',  c: '#b45309', items: [[34.8, 6.6, 'stats'], [41.4, 3.2, 'outro']] },
+    { lab: 'music',  c: '#7c3aed', items: [[0.0, 11.6, '-14'], [11.6, 6.6, 'duck -26'], [18.2, 9.2, '-14'], [27.4, 7.4, 'duck -26'], [34.8, 9.8, '-14 fade']] }
+  ];
+
+  (function buildTrack() {
+    var host = document.getElementById('edl-track');
+    if (!host) return;
+    var html = '';
+    EDL.forEach(function (row) {
+      var bars = '';
+      row.items.forEach(function (it) {
+        var left = (it[0] / TOTAL) * 100;
+        var w = (it[1] / TOTAL) * 100;
+        bars += '<div class="seg2" style="left:' + left.toFixed(2) + '%;width:' + w.toFixed(2)
+             + '%;background:' + row.c + '" title="' + it[2] + ' (' + it[1] + 's)">'
+             + (w > 11 ? it[2] : '') + '</div>';
+      });
+      html += '<div class="trow"><div class="tlab">' + row.lab + '</div><div class="tbar">' + bars + '</div></div>';
+    });
+    host.innerHTML = html;
+  }());
+</script>
+
+</body>
+</html>
